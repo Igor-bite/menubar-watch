@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 // MARK: - Settings keys
@@ -253,7 +254,8 @@ struct SettingsPanel: View {
             }
             .frame(height: 200)
 
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
+                LaunchAtLoginToggle()
                 Spacer()
                 Button("Выйти") { NSApp.terminate(nil) }
                     .keyboardShortcut("q")
@@ -261,5 +263,62 @@ struct SettingsPanel: View {
         }
         .padding(14)
         .frame(width: 320)
+    }
+}
+
+// MARK: - Launch at login
+
+/// Reads the state from `SMAppService` instead of storing it: the user can
+/// also turn the login item off in System Settings › General › Login Items.
+struct LaunchAtLoginToggle: View {
+    @State private var isOn = false
+    @State private var needsApproval = false
+    @State private var errorText: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Открывать при входе", isOn: Binding(get: { isOn }, set: setEnabled))
+
+            if needsApproval {
+                HStack(spacing: 4) {
+                    Text("Нужно разрешение в настройках.")
+                    Button("Открыть") { SMAppService.openSystemSettingsLoginItems() }
+                        .buttonStyle(.link)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            if let errorText {
+                Text(errorText)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refresh()
+        }
+    }
+
+    private func refresh() {
+        let status = SMAppService.mainApp.status
+        isOn = status == .enabled || status == .requiresApproval
+        needsApproval = status == .requiresApproval
+    }
+
+    private func setEnabled(_ enabled: Bool) {
+        errorText = nil
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            errorText = error.localizedDescription
+        }
+        refresh()
     }
 }

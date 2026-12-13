@@ -11,6 +11,7 @@ A tiny macOS menu bar clock that shows the time in any time zone.
   (the order follows your region settings)
 - Monospaced (SF Mono) menu bar text, so the item keeps the same width as the time ticks
 - Settings panel with the full date and the UTC offset
+- Optional launch at login
 - Lives in the menu bar only, no Dock icon
 
 The settings panel is in Russian.
@@ -44,6 +45,10 @@ Options:
 Click the clock in the menu bar to open the settings panel: pick a time zone,
 edit the label and choose what to show. Quit with the «Выйти» button or ⌘Q
 while the panel is open.
+
+«Открывать при входе» registers the copy of the app that is running, so turn it
+on from the one in `/Applications`. The login item also shows up in
+System Settings › General › Login Items, where it can be turned off as well.
 
 ## How the fixed width works
 
